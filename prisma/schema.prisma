@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  password     String
+  firstName    String
+  lastName     String
+  practiceName String
+  subscription String   @default("free")
+  stripeId     String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  patients     Patient[]
+  consultations Consultation[]
+}
+
+model Patient {
+  id            String         @id @default(cuid())
+  userId        String
+  name          String
+  dateOfBirth   DateTime
+  email         String?
+  phone         String?
+  address       String?
+  medicalHistory String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consultations Consultation[]
+  notes         Note[]
+}
+
+model Consultation {
+  id              String   @id @default(cuid())
+  userId          String
+  patientId       String
+  type            String   // Regular checkup, Root canal, etc.
+  date            DateTime @default(now())
+  recordingUrl    String?
+  transcript      String?
+  status          String   @default("pending") // pending, processing, completed
+  aiAnalysis      Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  notes           Note[]
+}
+
+model Note {
+  id              String       @id @default(cuid())
+  consultationId  String
+  patientId       String
+  title           String
+  content         String
+  type            String       @default("clinical") // clinical, referral, treatment
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  consultation    Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  patient         Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
